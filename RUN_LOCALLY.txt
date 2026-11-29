@@ -1,0 +1,63 @@
+PPE Recognition - Run locally on Windows
+=======================================
+
+1. Copy the project
+-------------------
+Extract or copy the full PPE_Recognition folder to your computer. Use the
+path to your copy in the commands below. Keep these files and folders:
+
+  requirements.txt, main.py, predict.py, inference.py
+  outputs/models/PPE_Final_Model.keras
+  outputs/models/model_config.json
+  data/images and data/labels (required for training)
+  web_app.py and templates (required only for the optional browser app)
+
+Copy the trained .keras file and its matching JSON configuration together.
+Create a fresh virtual environment on each computer.
+
+2. Install dependencies
+-----------------------
+Install 64-bit Python 3.13 for Windows. This project was tested with
+Python 3.13.5. Open PowerShell and run:
+
+  Set-Location C:\PPE_Recognition
+  py -3.13 -m venv .venv
+  & .\.venv\Scripts\python.exe -m pip install -r .\requirements.txt
+
+If "py" is unavailable and "python --version" reports Python 3.13, use
+"python -m venv .venv" in place of the second command. The commands call
+the virtual environment's Python directly, so activation is unnecessary.
+
+3. Predict from an image
+-----------------------
+Use a photo cropped to one worker, with their head and torso visible:
+
+  & .\.venv\Scripts\python.exe .\predict.py "C:\path\to\worker.jpg"
+
+The terminal prints a score and status for Hardhat and Safety Vest.
+Matplotlib opens a figure with the photo and the two scores. The
+included model uses a 22.5% decision threshold. You can run predictions
+immediately when the two trained model files are present.
+
+4. Train and evaluate the Section B model
+----------------------------------------
+The project expects matching YOLO image and label splits at
+data/images/{train,val,test} and data/labels/{train,val,test}.
+
+  & .\.venv\Scripts\python.exe .\main.py
+
+The script runs three configurations with up to 30 epochs each and
+early stopping. This writes a new model and matching configuration
+to outputs/models. It saves curves and prediction plots in outputs/graphs
+and experiment results and test metrics in outputs/results. Save a copy
+of the existing model pair first if you want to keep that checkpoint.
+
+5. Optional browser app
+-----------------------
+  & .\.venv\Scripts\python.exe -m flask --app web_app run --port 5050
+
+Open http://127.0.0.1:5050/ and upload a JPG, PNG, or WebP under 10 MB.
+Leave the PowerShell window open while using it. Press Ctrl+C there to
+stop the server. If the page shows a Mask row or a 50% threshold, check
+that you opened the URL printed by this terminal and have the matching
+retrained model files.
