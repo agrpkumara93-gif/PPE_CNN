@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PPE Recognition</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, "Segoe UI", sans-serif;
+      color: #17212b;
+      background: #f3f6f8;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; }
+    main { width: min(940px, calc(100% - 32px)); margin: 48px auto; }
+    header { margin-bottom: 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(1.8rem, 5vw, 2.5rem); }
+    .subtitle, .note { color: #5c6975; line-height: 1.55; }
+    .panel {
+      background: #fff;
+      border: 1px solid #dfe6eb;
+      border-radius: 16px;
+      box-shadow: 0 12px 32px #1a2a3a0d;
+      padding: clamp(20px, 4vw, 32px);
+      margin-bottom: 20px;
+    }
+    .upload-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    input[type=file] { flex: 1; min-width: 220px; padding: 12px; border: 1px dashed #aab8c3; border-radius: 10px; }
+    button {
+      border: 0; border-radius: 10px; background: #176b55; color: white;
+      padding: 13px 20px; font-weight: 700; cursor: pointer;
+    }
+    button:hover { background: #105743; }
+    .message { border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; }
+    .error { background: #fff0ef; color: #9c2c25; border: 1px solid #ffd4d0; }
+    .notice { background: #fff8e6; color: #76520d; border: 1px solid #f1dfab; }
+    .summary { font-size: 1.2rem; font-weight: 750; margin: 0 0 20px; }
+    .summary.good { color: #176b55; }
+    .summary.alert { color: #a5342e; }
+    .results-layout { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 24px; }
+    .preview { width: 100%; max-height: 420px; object-fit: contain; border-radius: 12px; background: #edf1f3; }
+    .score-row { padding: 16px 0; border-bottom: 1px solid #e8edf0; }
+    .score-row:first-child { padding-top: 0; }
+    .score-heading { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+    .score-heading strong { font-size: 1rem; }
+    .percentage { font-variant-numeric: tabular-nums; font-weight: 750; }
+    .score-bar { height: 10px; background: #e8edf0; border-radius: 99px; overflow: hidden; margin: 10px 0; }
+    .score-fill { display: block; height: 100%; border-radius: inherit; background: #176b55; }
+    .score-fill.missing { background: #c64b43; }
+    .score-meta { display: flex; justify-content: space-between; gap: 8px; color: #687681; font-size: .88rem; }
+    .status { font-weight: 650; }
+    .status.present { color: #176b55; }
+    .status.missing { color: #a5342e; }
+    .note { font-size: .88rem; margin: 18px 0 0; }
+    @media (max-width: 680px) {
+      main { margin: 24px auto; }
+      .results-layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>PPE Recognition</h1>
+      <div class="subtitle">Upload a crop of one worker with their head and torso visible. The local model checks hardhats and safety vests.</div>
+    </header>
+
+    <section class="panel">
+      {% if not model_ready %}
+        <div class="message notice">
+          The trained model is not available yet. Run <code>main.py</code> to create
+          <code>outputs/models/PPE_Final_Model.keras</code> and its configuration.
+        </div>
+      {% endif %}
+      {% if error %}
+        <div class="message error" role="alert">{{ error }}</div>
+      {% endif %}
+      <form method="post" enctype="multipart/form-data">
+        <div class="upload-row">
+          <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" required>
+          <button type="submit">Analyze image</button>
+        </div>
+      </form>
+    </section>
+
+    {% if result %}
+      <section class="panel" aria-live="polite">
+        <h2 class="summary {{ 'alert' if result.missing_ppe else 'good' }}">
+          {% if not result.missing_ppe %}
+            Detected: {{ result.results | map(attribute="PPE") | join(", ") }}
+          {% elif result.missing_ppe | length == result.results | length %}
+            No supported PPE detected in this crop
+          {% else %}
+            {{ result.compliance_status }}
+          {% endif %}
+        </h2>
+        <div class="results-layout">
+          <img class="preview" src="data:image/png;base64,{{ result.preview }}" alt="Uploaded image">
+          <div>
+            {% for item in result.results %}
+              <div class="score-row">
+                <div class="score-heading">
+                  <strong>{{ item.PPE }}</strong>
+                  <span class="percentage">{{ "%.2f"|format(item.Percentage) }}%</span>
+                </div>
+                <div class="score-bar" aria-label="{{ item.PPE }} score">
+                  <span class="score-fill {{ 'missing' if item.Status == 'Not Detected' else '' }}"
+                        style="width: {{ [item.Percentage, 100]|min }}%"></span>
+                </div>
+                <div class="score-meta">
+                  <span class="status {{ 'missing' if item.Status == 'Not Detected' else 'present' }}">{{ item.Status }}</span>
+                  <span>Model score: {{ "%.4f"|format(item.Probability) }}</span>
+                </div>
+              </div>
+            {% endfor %}
+            <p class="note">
+              Scores are model outputs. Items at or above the {{ "%.1f"|format(result.threshold * 100) }}% threshold
+              are marked present. Human verification is required.
+            </p>
+          </div>
+        </div>
+      </section>
+    {% endif %}
+  </main>
+</body>
+</html>

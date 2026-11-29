@@ -1,0 +1,9 @@
+{
+    "image_size": 96,
+    "classes": [
+        "Hardhat",
+        "Safety Vest"
+    ],
+    "threshold": 0.22499999999999998,
+    "best_experiment": "Experiment_3"
+}

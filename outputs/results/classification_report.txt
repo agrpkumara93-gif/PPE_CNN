@@ -1,0 +1,13 @@
+              precision    recall  f1-score   support
+
+     Hardhat       0.95      0.96      0.95       109
+ Safety Vest       0.97      0.97      0.97       106
+
+   micro avg       0.96      0.97      0.96       215
+   macro avg       0.96      0.97      0.96       215
+weighted avg       0.96      0.97      0.96       215
+ samples avg       0.73      0.73      0.73       215
+
+Test metrics: {'accuracy': 0.9440559148788452, 'loss': 0.17602548003196716, 'pr_auc': 0.9946023225784302, 'precision': 0.971563994884491, 'recall': 0.9534883499145508}
+Exact Match Accuracy: 0.9231
+Macro F1: 0.9631

@@ -1,0 +1,7 @@
+Dataset,PPE,Present,Absent
+Training,Hardhat,939,350
+Training,Safety Vest,884,405
+Validation,Hardhat,125,44
+Validation,Safety Vest,115,54
+Testing,Hardhat,109,34
+Testing,Safety Vest,106,37
