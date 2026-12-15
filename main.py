@@ -1508,97 +1508,121 @@ plt.savefig(
 
 plt.close()
 
+# Generate class-specific performance metrics
+
+performance_results = []
+
+for i, class_name in enumerate(PPE_CLASSES):
+
+    tn, fp, fn, tp = confusion_matrices[i].ravel()
+
+    accuracy = (tp + tn) / (tp + tn + fp + fn)
+    precision = tp / (tp + fp) if tp + fp else 0
+    recall = tp / (tp + fn) if tp + fn else 0
+
+    f1 = (
+        2 * precision * recall / (precision + recall)
+        if precision + recall else 0
+    )
+
+    performance_results.append({
+        "PPE": class_name,
+        "Accuracy": accuracy,
+        "Precision": precision,
+        "Recall": recall,
+        "F1 Score": f1,
+        "TP": tp,
+        "TN": tn,
+        "FP": fp,
+        "FN": fn
+    })
+
+performance_df = pd.DataFrame(performance_results)
+
+print("\nClass-wise Performance:")
+print(performance_df.round(4).to_string(index=False))
+
+performance_df.to_csv(
+    RESULT_DIR / "class_performance.csv",
+    index=False
+)
+
+label_accuracy = np.mean(ground_truth == predictions)
+
+print(f"Label Accuracy: {label_accuracy:.4f}")
+print(f"Exact Match Accuracy: {exact_match_accuracy:.4f}")
+print(f"Macro F1 Score: {macro_f1:.4f}")
+print(f"Decision Threshold: {threshold:.4f}")
+print(f"Test Samples: {len(X_test)}")
 
 # ============================================================
 # STEP 24 - VISUALIZE TEST PREDICTIONS
 # ============================================================
 
-def visualize_predictions(
-    indices,
-    filename,
-    heading
-):
+def visualize_predictions(indices, filename, heading):
 
     if len(indices) == 0:
-
         print("No samples for:", heading)
         return
 
-    plt.figure(figsize=(15, 12))
+    fig = plt.figure(figsize=(15, 12))
+    fig.suptitle(heading, fontsize=16)
 
-    plt.suptitle(
-        heading,
-        fontsize=16
-    )
+    for position, index in enumerate(indices[:9]):
 
-    for position, index in enumerate(
-        indices[:9]
-    ):
-
-        plt.subplot(
-            3,
-            3,
-            position + 1
-        )
-
-        plt.imshow(X_test[index])
+        ax = plt.subplot(3, 3, position + 1)
 
         actual = ground_truth[index]
-
         predicted = predictions[index]
+        scores = probabilities[index]
 
-        actual_text = ", ".join([
+        correct = np.array_equal(actual, predicted)
 
-            PPE_CLASSES[j]
+        lines = []
 
-            for j in range(len(PPE_CLASSES))
+        for j, name in enumerate(PPE_CLASSES):
 
-            if actual[j] == 1
+            actual_status = "Yes" if actual[j] else "No"
+            predicted_status = "Yes" if predicted[j] else "No"
 
-        ]) or "None"
-
-        prediction_text = ", ".join([
-
-            PPE_CLASSES[j]
-
-            for j in range(len(PPE_CLASSES))
-
-            if predicted[j] == 1
-
-        ]) or "None"
-
-        correct = np.array_equal(
-            actual,
-            predicted
-        )
-
-        plt.title(
-
-            f"Actual: {actual_text}\n"
-
-            f"Predicted: {prediction_text}",
-
-            fontsize=8,
-
-            color=(
-                "green"
-                if correct
-                else "red"
+            lines.append(
+                f"{name}: A={actual_status}, "
+                f"P={predicted_status} ({scores[j]:.1%})"
             )
 
+        ax.imshow(X_test[index])
+
+        ax.text(
+            0.02,
+            0.98,
+            "\n".join(lines),
+            transform=ax.transAxes,
+            fontsize=8,
+            verticalalignment="top",
+            color="white",
+            bbox={
+                "facecolor": "green" if correct else "red",
+                "alpha": 0.8,
+                "pad": 4
+            }
         )
 
-        plt.axis("off")
+        ax.set_title(
+            f"Sample {index} - "
+            f"{'Correct' if correct else 'Incorrect'}"
+        )
 
-    plt.tight_layout(
-        rect=[0, 0, 1, 0.95]
-    )
+        ax.axis("off")
+
+    plt.tight_layout(rect=[0, 0, 1, 0.95])
 
     plt.savefig(
-        GRAPH_DIR / filename
+        GRAPH_DIR / filename,
+        dpi=200,
+        bbox_inches="tight"
     )
 
-    plt.close()
+    plt.close(fig)
 
 
 correct_indices = np.where(
@@ -1696,6 +1720,61 @@ pd.DataFrame(
 
 )
 
+# STEP 26 - MISCLASSIFICATION ANALYSIS
+
+error_results = []
+
+for i in incorrect_indices:
+
+    for j, name in enumerate(PPE_CLASSES):
+
+        actual = int(ground_truth[i][j])
+        predicted = int(predictions[i][j])
+
+        if actual == predicted:
+            continue
+
+        error_type = (
+            "False Positive"
+            if predicted == 1
+            else "False Negative"
+        )
+
+        error_results.append({
+            "Sample": int(i),
+            "PPE": name,
+            "Actual": actual,
+            "Predicted": predicted,
+            "Probability": float(probabilities[i][j]),
+            "Threshold": threshold,
+            "Error Type": error_type
+        })
+
+error_df = pd.DataFrame(
+    error_results,
+    columns=[
+        "Sample", "PPE", "Actual", "Predicted",
+        "Probability", "Threshold", "Error Type"
+    ]
+)
+
+error_df.to_csv(
+    RESULT_DIR / "misclassification_report.csv",
+    index=False
+)
+
+print("\nMisclassification Analysis:")
+
+if not error_df.empty:
+    print(
+        error_df.groupby(
+            ["PPE", "Error Type"]
+        ).size()
+    )
+else:
+    print("No misclassifications found.")
+
+    
 print("\n" + "=" * 60)
 
 print("PPE MODEL TRAINING COMPLETED")
