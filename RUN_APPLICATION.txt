@@ -1,0 +1,16 @@
+PPE RECOGNITION - QUICK GUIDE
+=============================
+
+For complete setup and run instructions, read README.md in this project folder.
+
+To run the application locally:
+1. Open README.md.
+2. Follow "Run locally on Windows" (or the Linux/macOS section).
+
+Google Colab notebooks are located in:
+
+  colab-file/
+
+Open one of those .ipynb files in Google Colab, then follow the
+instructions in the notebook and README.md. Runtime > Run all runs the
+notebook from top to bottom.
